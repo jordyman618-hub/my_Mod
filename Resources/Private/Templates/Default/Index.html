@@ -1,0 +1,61 @@
+<html
+    xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    data-namespace-typo3-fluid="true">
+
+<f:layout name="Default" />
+
+<f:section name="Content">
+
+    <h1>My Mod – Update-Assistent</h1>
+
+    <p>Installierte TYPO3-Version: <strong>{currentVersion}</strong></p>
+
+    <f:form action="index" method="post" class="form-inline mb-3">
+        <label for="target" class="mr-2">Ziel-Version von TYPO3:</label>
+        <f:form.textfield name="target" id="target" value="{target}" class="form-control mr-2" />
+        <f:form.submit value="Prüfen" class="btn btn-primary" />
+    </f:form>
+
+    <f:if condition="{targetInvalid}">
+        <div class="alert alert-warning">Ungültige Versionsangabe. Es wird der Standardwert verwendet.</div>
+    </f:if>
+
+    <f:if condition="{catalogEmpty}">
+        <f:then>
+            <div class="alert alert-warning">
+                Der TER-Katalog ist leer. Bitte unter Admin Tools &gt; Extensions &gt; Get Extensions
+                „Update now“ ausführen.
+            </div>
+        </f:then>
+        <f:else>
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Extension</th>
+                        <th>Installiert</th>
+                        <th>TER-Hinweis</th>
+                        <th>Empfohlen für {target}</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <f:for each="{rows}" as="row">
+                        <tr>
+                            <td><strong>{row.key}</strong><br><small>{row.title}</small></td>
+                            <td>{row.installed}</td>
+                            <td><f:if condition="{row.installedInsecure}"><span class="badge badge-danger">insecure</span></f:if></td>
+                            <td><f:if condition="{row.recommended}"><f:then>{row.recommended}</f:then><f:else>–</f:else></f:if></td>
+                            <td><span class="badge badge-{row.badge}">{row.status}</span></td>
+                        </tr>
+                    </f:for>
+                </tbody>
+            </table>
+            <p>Debug :
+    <f:for each="{requestArguments}" as="v" key="k">{k} = {v} | </f:for>
+</p>
+        </f:else>
+    </f:if>
+
+</f:section>
+
+</html>

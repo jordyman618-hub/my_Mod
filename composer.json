@@ -1,0 +1,20 @@
+{
+    "name": "vendor/my-mod",
+    "type": "typo3-cms-extension",
+    "description": "Backend module skeleton (Update-Assistent) for TYPO3 10.4",
+    "license": ["GPL-2.0-or-later"],
+    "require": {
+        "php": "^7.4",
+        "typo3/cms-core": "^10.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Vendor\\MyMod\\": "Classes/"
+        }
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "my_mod"
+        }
+    }
+}
