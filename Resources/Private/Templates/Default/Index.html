@@ -1,6 +1,4 @@
-<html
-    xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
-    data-namespace-typo3-fluid="true">
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
 
 <f:layout name="Default" />
 
@@ -13,6 +11,8 @@
     <f:form action="index" method="post" class="form-inline mb-3">
         <label for="target" class="mr-2">Ziel-Version von TYPO3:</label>
         <f:form.textfield name="target" id="target" value="{target}" class="form-control mr-2" />
+        <f:form.select name="strategy" value="{strategy}" class="form-control mr-2"
+            options="{latest: 'Neueste kompatible', prudent: 'Vorsichtig (niedrigste TYPO3-Obergrenze)'}" />
         <f:form.submit value="Prüfen" class="btn btn-primary" />
     </f:form>
 
@@ -34,7 +34,8 @@
                         <th>Extension</th>
                         <th>Installiert</th>
                         <th>TER-Hinweis</th>
-                        <th>Empfohlen für {target}</th>
+                        <th>Neueste kompatible ({target})</th>
+                        <th>Vorsichtig</th>
                         <th>Status</th>
                     </tr>
                 </thead>
@@ -43,8 +44,22 @@
                         <tr>
                             <td><strong>{row.key}</strong><br><small>{row.title}</small></td>
                             <td>{row.installed}</td>
-                            <td><f:if condition="{row.installedInsecure}"><span class="badge badge-danger">insecure</span></f:if></td>
-                            <td><f:if condition="{row.recommended}"><f:then>{row.recommended}</f:then><f:else>–</f:else></f:if></td>
+                            <td>
+                                <f:if condition="{row.installedInsecure}"><span
+                                        class="badge badge-danger">insecure</span></f:if>
+                            </td>
+                            <td>
+                                <f:if condition="{row.latest}">
+                                    <f:then>{row.latest}</f:then>
+                                    <f:else>–</f:else>
+                                </f:if>
+                            </td>
+                            <td>
+                                <f:if condition="{row.prudent}">
+                                    <f:then>{row.prudent}</f:then>
+                                    <f:else>–</f:else>
+                                </f:if>
+                            </td>
                             <td><span class="badge badge-{row.badge}">{row.status}</span></td>
                         </tr>
                     </f:for>

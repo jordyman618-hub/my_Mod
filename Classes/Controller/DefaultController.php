@@ -14,17 +14,21 @@ class DefaultController extends ActionController
 {
     private const DEFAULT_TARGET = '11.5.0';
 
-    public function indexAction(string $target = self::DEFAULT_TARGET): void
+    public function indexAction(string $target = self::DEFAULT_TARGET, string $strategy = 'latest'): void
     {
         $target = trim($target);
         $targetInvalid = !preg_match('/^\d+\.\d+(\.\d+)?$/', $target);
         if ($targetInvalid) {
             $target = self::DEFAULT_TARGET;
         }
+        if (!in_array($strategy, ['latest', 'prudent'], true)) {
+            $strategy = 'latest';
+        }
 
         $catalog = new ExtensionCatalog();
+        $catalogSize = $catalog->countEntries();
         $rows = [];
-        if ($catalog->countEntries() > 0) {
+        if ($catalogSize > 0) {
             /** @var ListUtility $listUtility */
             $listUtility = $this->objectManager->get(ListUtility::class);
             $extensions = $listUtility->getAvailableAndInstalledExtensionsWithAdditionalInformation();
@@ -33,41 +37,71 @@ class DefaultController extends ActionController
                 if (($extension['type'] ?? '') !== 'Local' || empty($extension['installed'])) {
                     continue;
                 }
-                $rows[] = $this->buildRow((string)$key, $extension, $catalog, $target);
+                $rows[] = $this->buildRow((string)$key, $extension, $catalog, $target, $strategy);
             }
         }
 
         $this->view->assignMultiple([
-            'requestArguments' => $this->request->getArguments(),
             'currentVersion' => VersionNumberUtility::getCurrentTypo3Version(),
             'target' => $target,
+            'strategy' => $strategy,
             'targetInvalid' => $targetInvalid,
-            'catalogEmpty' => $rows === [] && $catalog->countEntries() === 0,
+            'catalogEmpty' => $catalogSize === 0,
             'rows' => $rows,
         ]);
     }
 
-    private function buildRow(string $key, array $extension, ExtensionCatalog $catalog, string $target): array
+    private function isCompatible(string $range, string $target): bool
+    {
+        // "12.4" = irgendein Patch-Level der Serie, "12.4.37" = genau diese Version
+        if (substr_count($target, '.') === 1) {
+            return VersionRange::overlapsSeries($range, $target);
+        }
+        return VersionRange::contains($range, $target);
+    }
+
+    private function isLowerBound(?string $a, ?string $b): bool
+    {
+        if ($a === null) {
+            return false;
+        }
+        if ($b === null) {
+            return true;
+        }
+        return version_compare($a, $b, '<');
+    }
+
+    private function buildRow(string $key, array $extension, ExtensionCatalog $catalog, string $target, string $strategy): array
     {
         $installed = (string)($extension['version'] ?? '');
         $versions = $catalog->findVersions($key);
 
         $installedRow = null;
-        $recommended = null;
+        $latest = null;
+        $prudent = null;
+        $prudentUpper = null;
         foreach ($versions as $candidate) {
             if ($candidate['version'] === $installed) {
                 $installedRow = $candidate;
             }
-            if ($recommended === null
-                && $candidate['reviewState'] !== -1
-                && VersionRange::contains($candidate['typo3Range'], $target)
+            if ($candidate['reviewState'] === -1
+                || !$this->isCompatible($candidate['typo3Range'], $target)
             ) {
-                $recommended = $candidate['version'];
+                continue;
+            }
+            if ($latest === null) {
+                $latest = $candidate['version'];
+            }
+            $upper = VersionRange::upperBound($candidate['typo3Range']);
+            if ($prudent === null || $this->isLowerBound($upper, $prudentUpper)) {
+                $prudent = $candidate['version'];
+                $prudentUpper = $upper;
             }
         }
+        $recommended = $strategy === 'prudent' ? $prudent : $latest;
 
         $installedCompatible = $installedRow !== null
-            ? VersionRange::contains($installedRow['typo3Range'], $target)
+            ? $this->isCompatible($installedRow['typo3Range'], $target)
             : null;
         $installedInsecure = $installedRow !== null && $installedRow['reviewState'] === -1;
 
@@ -90,7 +124,8 @@ class DefaultController extends ActionController
             'title' => (string)($extension['title'] ?? $key),
             'installed' => $installed,
             'installedInsecure' => $installedInsecure,
-            'recommended' => $recommended,
+            'latest' => $latest,
+            'prudent' => $prudent,
             'status' => $status,
             'badge' => $badge,
         ];
