@@ -11,7 +11,7 @@
     <f:form action="index" method="post" class="form-inline mb-3">
         <label for="target" class="mr-2">Ziel-Version von TYPO3:</label>
             <f:form.select name="target" id="target" options="{targets}" value="{target}" class="form-control mr-2" />
-       <f:comment></f:comment> <f:form.select name="strategy" value="{strategy}" class="form-control mr-2"
+       <f:comment> <f:form.select name="strategy" value="{strategy}" class="form-control mr-2"
             options="{latest: 'Neueste kompatible', prudent: 'Vorsichtig (niedrigste TYPO3-Obergrenze)'}" /></f:comment>
         <f:form.submit value="Prüfen" class="btn btn-primary" />
     </f:form>
