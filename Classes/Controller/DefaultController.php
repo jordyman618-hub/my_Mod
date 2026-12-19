@@ -12,12 +12,20 @@ use Vendor\MyMod\Service\VersionRange;
 
 class DefaultController extends ActionController
 {
-    private const DEFAULT_TARGET = '11.5.0';
+       /** Zielserien, die das Modul anbietet (eine Stelle, leicht erweiterbar). */
+    private const TARGETS = [
+        '10.4' => 'TYPO3 10.4',
+        '11.5' => 'TYPO3 11.5',
+        '12.4' => 'TYPO3 12.4',
+        '13.4' => 'TYPO3 13.4',
+    ];
+
+    private const DEFAULT_TARGET = '11.5';
 
     public function indexAction(string $target = self::DEFAULT_TARGET, string $strategy = 'latest'): void
     {
         $target = trim($target);
-        $targetInvalid = !preg_match('/^\d+\.\d+(\.\d+)?$/', $target);
+  $targetInvalid = !isset(self::TARGETS[$target]);
         if ($targetInvalid) {
             $target = self::DEFAULT_TARGET;
         }
@@ -44,6 +52,7 @@ class DefaultController extends ActionController
         $this->view->assignMultiple([
             'currentVersion' => VersionNumberUtility::getCurrentTypo3Version(),
             'target' => $target,
+            'targets' => self::TARGETS,
             'strategy' => $strategy,
             'targetInvalid' => $targetInvalid,
             'catalogEmpty' => $catalogSize === 0,
